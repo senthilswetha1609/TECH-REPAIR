@@ -218,19 +218,55 @@ function update(dt) {
 }
 
 function drawGrid() {
-  ctx.strokeStyle = "#1d2530";
-  ctx.lineWidth = 1;
+  // Deep cybernetic workbench background
+  const grad = ctx.createRadialGradient(
+    canvas.width / 2,
+    canvas.height / 2,
+    40,
+    canvas.width / 2,
+    canvas.height / 2,
+    canvas.width * 0.7
+  );
+  grad.addColorStop(0, "#111b27");
+  grad.addColorStop(1, "#090d14");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Minor & major blueprint grid
   const step = 32;
   for (let x = 0; x < canvas.width; x += step) {
+    ctx.strokeStyle = x % (step * 4) === 0 ? "rgba(56, 189, 248, 0.14)" : "rgba(56, 189, 248, 0.05)";
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x, canvas.height);
     ctx.stroke();
   }
   for (let y = 0; y < canvas.height; y += step) {
+    ctx.strokeStyle = y % (step * 4) === 0 ? "rgba(56, 189, 248, 0.14)" : "rgba(56, 189, 248, 0.05)";
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, y);
     ctx.lineTo(canvas.width, y);
+    ctx.stroke();
+  }
+
+  // Corner HUD brackets
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+  ctx.lineWidth = 2;
+  const pad = 16;
+  const len = 22;
+  const corners = [
+    [pad, pad, 1, 1],
+    [canvas.width - pad, pad, -1, 1],
+    [pad, canvas.height - pad, 1, -1],
+    [canvas.width - pad, canvas.height - pad, -1, -1],
+  ];
+  for (const [cx, cy, dx, dy] of corners) {
+    ctx.beginPath();
+    ctx.moveTo(cx, cy + dy * len);
+    ctx.lineTo(cx, cy);
+    ctx.lineTo(cx + dx * len, cy);
     ctx.stroke();
   }
 }
@@ -239,29 +275,69 @@ function drawDevice() {
   const d = state.device;
   if (!d) return;
 
-  // Device shadow & body
-  ctx.fillStyle = "rgba(0,0,0,0.35)";
+  const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.006);
+  const hasDamage = d.parts.some((p) => !p.fixed);
+
+  // Machine shadow
+  ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
   ctx.beginPath();
-  ctx.roundRect(d.x + 6, d.y + 8, d.width, d.height, 18);
+  ctx.roundRect(d.x + 8, d.y + 10, d.width, d.height, 18);
   ctx.fill();
 
+  // Metallic chassis
   ctx.fillStyle = d.bodyColor;
-  ctx.strokeStyle = "#4b5563";
+  ctx.strokeStyle = hasDamage ? "rgba(248, 113, 113, 0.6)" : "rgba(52, 211, 153, 0.75)";
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.roundRect(d.x, d.y, d.width, d.height, 18);
   ctx.fill();
   ctx.stroke();
 
-  // Device title
+  // Inner circuit frame
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.18)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(d.x + 12, d.y + 12, d.width - 24, d.height - 24, 12);
+  ctx.stroke();
+
+  // Corner bolts
+  ctx.fillStyle = "#64748b";
+  const boltOffset = 18;
+  for (const [bx, by] of [
+    [d.x + boltOffset, d.y + boltOffset],
+    [d.x + d.width - boltOffset, d.y + boltOffset],
+    [d.x + boltOffset, d.y + d.height - boltOffset],
+    [d.x + d.width - boltOffset, d.y + d.height - boltOffset],
+  ]) {
+    ctx.beginPath();
+    ctx.arc(bx, by, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Machine title & status LED
   ctx.fillStyle = "#e6edf3";
   ctx.font = "700 16px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(d.name, canvas.width / 2, d.y - 16);
+  ctx.fillText(d.name.toUpperCase(), canvas.width / 2, d.y - 16);
 
-  // Parts
+  ctx.fillStyle = hasDamage ? `rgba(248, 113, 113, ${0.4 + 0.6 * pulse})` : "#34d399";
+  ctx.beginPath();
+  ctx.arc(d.x + d.width - 24, d.y + 24, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Damaged / repaired parts
   for (const part of d.parts) {
     const toolColor = TOOLS[part.tool].color;
+
+    if (!part.fixed) {
+      // Pulsing outer warning ring
+      ctx.strokeStyle = `rgba(248, 113, 113, ${0.25 + 0.45 * pulse})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(part.cx, part.cy, part.r + 6 + pulse * 3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     ctx.beginPath();
     ctx.arc(part.cx, part.cy, part.r, 0, Math.PI * 2);
 
@@ -269,7 +345,7 @@ function drawDevice() {
       ctx.fillStyle = "rgba(52, 211, 153, 0.2)";
       ctx.strokeStyle = "#34d399";
     } else {
-      ctx.fillStyle = "rgba(248, 113, 113, 0.18)";
+      ctx.fillStyle = "rgba(248, 113, 113, 0.16)";
       ctx.strokeStyle = toolColor;
     }
 
@@ -277,10 +353,21 @@ function drawDevice() {
     ctx.fill();
     ctx.stroke();
 
+    // Jagged damage crack lines when unfixed
+    if (!part.fixed) {
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.75)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(part.cx - 8, part.cy - 6);
+      ctx.lineTo(part.cx, part.cy + 2);
+      ctx.lineTo(part.cx + 7, part.cy - 5);
+      ctx.stroke();
+    }
+
     ctx.fillStyle = part.fixed ? "#34d399" : "#e6edf3";
     ctx.font = "600 12px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(part.fixed ? "OK" : part.label, part.cx, part.cy + part.r + 16);
+    ctx.fillText(part.fixed ? "OK" : part.label, part.cx, part.cy + part.r + 18);
   }
 }
 
