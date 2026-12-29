@@ -1,8 +1,10 @@
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+const levelEl = document.getElementById("levelValue");
 const scoreEl = document.getElementById("scoreValue");
-const repairedEl = document.getElementById("repairedValue");
+const remainingEl = document.getElementById("remainingValue");
+const timeStatEl = document.getElementById("timeStat");
 const timeEl = document.getElementById("timeValue");
 const overlay = document.getElementById("overlay");
 const overlayTitle = document.getElementById("overlayTitle");
@@ -179,9 +181,19 @@ function endGame() {
 }
 
 function syncHud() {
+  levelEl.textContent = state.level;
   scoreEl.textContent = state.score;
-  repairedEl.textContent = state.repaired;
-  timeEl.textContent = state.level === 1 ? "∞" : `${Math.ceil(state.timeLeft)}s`;
+  const remaining = state.device
+    ? state.device.parts.filter((p) => !p.fixed).length
+    : 0;
+  remainingEl.textContent = remaining;
+
+  if (state.level === 1) {
+    timeStatEl.style.display = "none";
+  } else {
+    timeStatEl.style.display = "flex";
+    timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
+  }
 }
 
 function getCanvasPoint(clientX, clientY) {
