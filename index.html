@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tech Repair — 2D Workbench</title>
   <link rel="stylesheet" href="style.css" />
 </head>
+
 <body>
   <div class="app">
     <header class="hud">
@@ -42,9 +44,13 @@
           <div class="cyber-badge">SYSTEM ONLINE // WORKBENCH v2.4</div>
           <h2 id="overlayTitle" class="cyber-title">TECH REPAIR</h2>
           <p id="overlayDesc" class="cyber-subtitle">
-            Diagnose faulty hardware, select the right precision tool, and restore every device before the shift timer expires.
+            Diagnose faulty hardware, select the right precision tool, and restore every device before the shift timer
+            expires.
           </p>
-          <button id="startBtn" class="btn-primary">START GAME</button>
+          <div class="overlay-actions">
+            <button id="startBtn" class="btn-primary">START GAME</button>
+            <button id="secondaryBtn" class="btn-secondary hidden">RETRY</button>
+          </div>
         </div>
       </div>
     </main>
@@ -75,4 +81,5 @@
 
   <script src="game.js"></script>
 </body>
+
 </html>

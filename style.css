@@ -181,19 +181,49 @@ body {
   font-size: 0.95rem;
 }
 
-.btn-primary {
+.overlay-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
   margin-top: 8px;
+}
+
+.btn-primary {
   background: linear-gradient(90deg, #38bdf8, #22d3ee);
   color: #061018;
   border: none;
   border-radius: 10px;
-  padding: 13px 30px;
+  padding: 13px 28px;
   font-size: 0.98rem;
   font-weight: 800;
   letter-spacing: 0.1em;
   cursor: pointer;
   box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
   transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+}
+
+.btn-secondary {
+  background: rgba(22, 27, 34, 0.9);
+  color: var(--text);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 10px;
+  padding: 13px 22px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.14s ease;
+}
+
+.btn-secondary:hover {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.12);
+  transform: translateY(-2px);
+}
+
+.hidden {
+  display: none !important;
 }
 
 .btn-primary:hover {

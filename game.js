@@ -10,6 +10,7 @@ const overlay = document.getElementById("overlay");
 const overlayTitle = document.getElementById("overlayTitle");
 const overlayDesc = document.getElementById("overlayDesc");
 const startBtn = document.getElementById("startBtn");
+const secondaryBtn = document.getElementById("secondaryBtn");
 const toolButtons = Array.from(document.querySelectorAll(".tool-btn"));
 
 const TOOLS = {
@@ -207,10 +208,12 @@ function isPathBlocked(x1, y1, x2, y2) {
 }
 
 function showVictory() {
-  state.mode = "GAMEOVER";
+  state.mode = "VICTORY";
   overlayTitle.textContent = "MASTER REPAIR COMPLETE!";
   overlayDesc.textContent = `You restored the Master Core Mk-IX! Final Score: ${state.score} | Mistakes: ${state.mistakes}`;
   startBtn.textContent = "Play Again";
+  secondaryBtn.textContent = "Replay Level 2";
+  secondaryBtn.classList.remove("hidden");
   overlay.classList.remove("hidden");
 }
 
@@ -220,24 +223,36 @@ function showLevelComplete() {
   localStorage.setItem("techRepairUnlockedLevel", String(state.unlockedLevel));
   overlayTitle.textContent = `Level ${state.level} Complete!`;
   overlayDesc.textContent = `Level ${state.level + 1} Unlocked! Score: ${state.score} | Mistakes: ${state.mistakes}`;
-  startBtn.textContent = "Next Level";
+  startBtn.textContent = "Continue";
+  secondaryBtn.textContent = "Retry Level";
+  secondaryBtn.classList.remove("hidden");
   overlay.classList.remove("hidden");
+}
+
+function retryCurrentLevel() {
+  state.mode = "PLAYING";
+  state.timeLeft = 60;
+  state.mistakes = 0;
+  state.particles = [];
+  state.floatingTexts = [];
+  state.shake = 0;
+  spawnDevice();
+  overlay.classList.add("hidden");
+  syncHud();
 }
 
 function nextLevel() {
   state.level += 1;
-  state.mode = "PLAYING";
-  state.timeLeft = 60;
-  spawnDevice();
-  overlay.classList.add("hidden");
-  syncHud();
+  retryCurrentLevel();
 }
 
 function endGame() {
   state.mode = "GAMEOVER";
   overlayTitle.textContent = "TIME'S UP — REPAIR FAILED!";
   overlayDesc.textContent = `The timer ran out on Level ${state.level} before all connections were restored. Score: ${state.score}`;
-  startBtn.textContent = "Retry";
+  startBtn.textContent = "Retry Level";
+  secondaryBtn.textContent = "Restart Game";
+  secondaryBtn.classList.remove("hidden");
   overlay.classList.remove("hidden");
 }
 
@@ -843,7 +858,19 @@ canvas.addEventListener("touchend", (e) => {
 startBtn.addEventListener("click", () => {
   if (state.mode === "LEVEL_COMPLETE") {
     nextLevel();
+  } else if (state.mode === "GAMEOVER") {
+    retryCurrentLevel();
   } else {
+    secondaryBtn.classList.add("hidden");
+    startGame();
+  }
+});
+
+secondaryBtn.addEventListener("click", () => {
+  if (state.mode === "LEVEL_COMPLETE" || state.mode === "VICTORY") {
+    retryCurrentLevel();
+  } else {
+    secondaryBtn.classList.add("hidden");
     startGame();
   }
 });
