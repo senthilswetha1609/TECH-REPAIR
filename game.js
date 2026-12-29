@@ -56,6 +56,7 @@ const DEVICE_TEMPLATES = [
 
 const state = {
   mode: "MENU", // MENU | PLAYING | GAMEOVER
+  level: 1,
   score: 0,
   repaired: 0,
   timeLeft: 60,
@@ -78,7 +79,20 @@ function setTool(tool) {
 }
 
 function spawnDevice() {
-  const tpl = DEVICE_TEMPLATES[Math.floor(Math.random() * DEVICE_TEMPLATES.length)];
+  const tpl =
+    state.level === 1
+      ? {
+          name: "Training Unit Mk-I",
+          width: 340,
+          height: 270,
+          bodyColor: "#1f2937",
+          parts: [
+            { label: "Frame Screw", tool: "screwdriver", rx: 0.25, ry: 0.35, r: 24 },
+            { label: "Power Pin", tool: "solder", rx: 0.75, ry: 0.35, r: 24 },
+            { label: "Thermal Pad", tool: "paste", rx: 0.5, ry: 0.75, r: 24 },
+          ],
+        }
+      : DEVICE_TEMPLATES[Math.floor(Math.random() * DEVICE_TEMPLATES.length)];
   const x = (canvas.width - tpl.width) / 2;
   const y = (canvas.height - tpl.height) / 2 + 12;
 
@@ -127,6 +141,7 @@ function spawnFloatingText(x, y, text, color) {
 
 function startGame() {
   state.mode = "PLAYING";
+  state.level = 1;
   state.score = 0;
   state.repaired = 0;
   state.timeLeft = 60;
@@ -149,7 +164,7 @@ function endGame() {
 function syncHud() {
   scoreEl.textContent = state.score;
   repairedEl.textContent = state.repaired;
-  timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
+  timeEl.textContent = state.level === 1 ? "∞" : `${Math.ceil(state.timeLeft)}s`;
 }
 
 function getCanvasPoint(clientX, clientY) {
@@ -246,16 +261,23 @@ function update(dt) {
     if (state.device && state.device.operational) {
       state.device.operationalTimer -= dt;
       if (state.device.operationalTimer <= 0) {
+        if (state.level === 1) {
+          state.level = 2;
+          state.timeLeft = 60;
+          spawnFloatingText(canvas.width / 2, 70, "LEVEL 2: TIMED SHIFT!", "#38bdf8");
+        }
         spawnDevice();
       }
     }
 
-    state.timeLeft -= dt;
-    if (state.timeLeft <= 0) {
-      state.timeLeft = 0;
-      syncHud();
-      endGame();
-      return;
+    if (state.level > 1) {
+      state.timeLeft -= dt;
+      if (state.timeLeft <= 0) {
+        state.timeLeft = 0;
+        syncHud();
+        endGame();
+        return;
+      }
     }
     syncHud();
   }
@@ -535,6 +557,25 @@ function render() {
 
   drawGrid();
   drawDevice();
+
+  if (state.mode === "PLAYING" && state.level === 1) {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.4)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(110, 18, canvas.width - 220, 32, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#e6edf3";
+    ctx.font = "600 13px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(
+      "LEVEL 1: Select a tool (1–4) and drag from the center hub to each disconnected node (No time limit)",
+      canvas.width / 2,
+      39
+    );
+  }
 
   if (state.drag) {
     ctx.save();
