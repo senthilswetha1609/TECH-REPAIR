@@ -41,8 +41,10 @@ body {
   border-radius: 12px;
   padding: 12px 18px;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
 }
 
 .hud-brand {
@@ -297,4 +299,37 @@ body {
 .tool-btn .name {
   font-size: 0.88rem;
   font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  body {
+    padding: 10px;
+  }
+
+  .hud {
+    padding: 10px 14px;
+  }
+
+  .hud-stats {
+    gap: 14px;
+  }
+
+  .toolbar {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .overlay-card {
+    padding: 24px 20px;
+  }
+
+  .cyber-title {
+    font-size: 1.75rem;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    padding: 11px 18px;
+    font-size: 0.9rem;
+  }
 }
