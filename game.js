@@ -61,6 +61,7 @@ const state = {
   level: 1,
   unlockedLevel: Number(localStorage.getItem("techRepairUnlockedLevel")) || 1,
   score: 0,
+  mistakes: 0,
   repaired: 0,
   timeLeft: 60,
   selectedTool: "screwdriver",
@@ -180,6 +181,7 @@ function startGame() {
   state.mode = "PLAYING";
   state.level = 1;
   state.score = 0;
+  state.mistakes = 0;
   state.repaired = 0;
   state.timeLeft = 60;
   state.particles = [];
@@ -207,7 +209,7 @@ function isPathBlocked(x1, y1, x2, y2) {
 function showVictory() {
   state.mode = "GAMEOVER";
   overlayTitle.textContent = "MASTER REPAIR COMPLETE!";
-  overlayDesc.textContent = `You restored the Master Core Mk-IX and completed all levels! Final Score: ${state.score}`;
+  overlayDesc.textContent = `You restored the Master Core Mk-IX! Final Score: ${state.score} | Mistakes: ${state.mistakes}`;
   startBtn.textContent = "Play Again";
   overlay.classList.remove("hidden");
 }
@@ -217,7 +219,7 @@ function showLevelComplete() {
   state.unlockedLevel = Math.max(state.unlockedLevel, state.level + 1);
   localStorage.setItem("techRepairUnlockedLevel", String(state.unlockedLevel));
   overlayTitle.textContent = `Level ${state.level} Complete!`;
-  overlayDesc.textContent = `Level ${state.level + 1} Unlocked! All machine connections restored. Score: ${state.score}`;
+  overlayDesc.textContent = `Level ${state.level + 1} Unlocked! Score: ${state.score} | Mistakes: ${state.mistakes}`;
   startBtn.textContent = "Next Level";
   overlay.classList.remove("hidden");
 }
@@ -274,13 +276,16 @@ function repairPart(part) {
 
     if (state.device.parts.every((p) => p.fixed)) {
       state.repaired += 1;
-      state.score += 150;
+      const timeBonus = state.level > 1 ? Math.round(state.timeLeft * 5) : 0;
+      const totalBonus = 150 + timeBonus;
+      state.score += totalBonus;
       state.device.operational = true;
       state.device.operationalTimer = 0.8;
       spawnParticles(state.device.x + state.device.width / 2, state.device.y + state.device.height / 2, "#34d399", 28);
-      spawnFloatingText(canvas.width / 2, state.device.y - 16, "SYSTEM OPERATIONAL +150!", "#34d399");
+      spawnFloatingText(canvas.width / 2, state.device.y - 16, `SYSTEM OPERATIONAL +${totalBonus}!`, "#34d399");
     }
   } else {
+    state.mistakes += 1;
     state.score = Math.max(0, state.score - 25);
     state.shake = 0.25;
     state.feedbackFlash = { color: "#f87171", life: 0.3, maxLife: 0.3 };
@@ -332,6 +337,9 @@ function handlePointerUp(clientX, clientY) {
     const clickedSelf = Math.hypot(pt.x - part.cx, pt.y - part.cy) <= part.r;
     if (droppedOnHub || clickedSelf) {
       if (isPathBlocked(hubX, hubY, part.cx, part.cy)) {
+        state.mistakes += 1;
+        state.score = Math.max(0, state.score - 25);
+        syncHud();
         spawnParticles(part.cx, part.cy, "#f87171", 12);
         spawnFloatingText(part.cx, part.cy - 14, "PATH BLOCKED!", "#f87171");
         state.shake = 0.2;
@@ -344,6 +352,9 @@ function handlePointerUp(clientX, clientY) {
     for (const part of state.device.parts) {
       if (!part.fixed && Math.hypot(pt.x - part.cx, pt.y - part.cy) <= part.r + 6) {
         if (isPathBlocked(hubX, hubY, part.cx, part.cy)) {
+          state.mistakes += 1;
+          state.score = Math.max(0, state.score - 25);
+          syncHud();
           spawnParticles(part.cx, part.cy, "#f87171", 12);
           spawnFloatingText(part.cx, part.cy - 14, "PATH BLOCKED!", "#f87171");
           state.shake = 0.2;
