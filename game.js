@@ -171,8 +171,10 @@ function repairPart(part) {
     if (state.device.parts.every((p) => p.fixed)) {
       state.repaired += 1;
       state.score += 150;
-      spawnFloatingText(canvas.width / 2, state.device.y - 16, "DEVICE REPAIRED +150!", "#38bdf8");
-      spawnDevice();
+      state.device.operational = true;
+      state.device.operationalTimer = 0.8;
+      spawnParticles(state.device.x + state.device.width / 2, state.device.y + state.device.height / 2, "#34d399", 28);
+      spawnFloatingText(canvas.width / 2, state.device.y - 16, "SYSTEM OPERATIONAL +150!", "#34d399");
     }
   } else {
     state.score = Math.max(0, state.score - 25);
@@ -241,6 +243,13 @@ function handlePointerUp(clientX, clientY) {
 
 function update(dt) {
   if (state.mode === "PLAYING") {
+    if (state.device && state.device.operational) {
+      state.device.operationalTimer -= dt;
+      if (state.device.operationalTimer <= 0) {
+        spawnDevice();
+      }
+    }
+
     state.timeLeft -= dt;
     if (state.timeLeft <= 0) {
       state.timeLeft = 0;
@@ -335,7 +344,9 @@ function drawDevice() {
   if (!d) return;
 
   const pulse = 0.5 + 0.5 * Math.sin(performance.now() * 0.006);
-  const hasDamage = d.parts.some((p) => !p.fixed);
+  const fixedCount = d.parts.filter((p) => p.fixed).length;
+  const powerRatio = fixedCount / d.parts.length;
+  const hasDamage = powerRatio < 1;
 
   // Machine shadow
   ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
@@ -343,21 +354,48 @@ function drawDevice() {
   ctx.roundRect(d.x + 8, d.y + 10, d.width, d.height, 18);
   ctx.fill();
 
-  // Metallic chassis
+  // Metallic chassis with gradual power-up glow
+  ctx.save();
+  if (powerRatio > 0) {
+    ctx.shadowColor = hasDamage ? "rgba(56, 189, 248, 0.55)" : "rgba(52, 211, 153, 0.85)";
+    ctx.shadowBlur = 10 + 22 * powerRatio;
+  }
   ctx.fillStyle = d.bodyColor;
-  ctx.strokeStyle = hasDamage ? "rgba(248, 113, 113, 0.6)" : "rgba(52, 211, 153, 0.75)";
+  ctx.strokeStyle = hasDamage
+    ? `rgba(${Math.round(248 - 192 * powerRatio)}, ${Math.round(113 + 76 * powerRatio)}, ${Math.round(113 + 135 * powerRatio)}, 0.75)`
+    : "rgba(52, 211, 153, 0.95)";
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.roundRect(d.x, d.y, d.width, d.height, 18);
   ctx.fill();
   ctx.stroke();
+  ctx.restore();
 
-  // Inner circuit frame
-  ctx.strokeStyle = "rgba(56, 189, 248, 0.18)";
+  // Inner circuit frame (brightens as powerRatio increases)
+  ctx.strokeStyle = hasDamage
+    ? `rgba(56, 189, 248, ${0.15 + 0.55 * powerRatio})`
+    : "rgba(52, 211, 153, 0.85)";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.roundRect(d.x + 12, d.y + 12, d.width - 24, d.height - 24, 12);
   ctx.stroke();
+
+  // Power / Operational progress bar at bottom of chassis
+  const barW = d.width - 64;
+  const barH = 6;
+  const barX = d.x + 32;
+  const barY = d.y + d.height - 22;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  ctx.beginPath();
+  ctx.roundRect(barX, barY, barW, barH, 3);
+  ctx.fill();
+
+  if (powerRatio > 0) {
+    ctx.fillStyle = hasDamage ? "#38bdf8" : "#34d399";
+    ctx.beginPath();
+    ctx.roundRect(barX, barY, barW * powerRatio, barH, 3);
+    ctx.fill();
+  }
 
   // Central circuit hub node
   const hubX = d.x + d.width / 2;
