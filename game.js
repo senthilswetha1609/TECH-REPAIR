@@ -57,8 +57,9 @@ const DEVICE_TEMPLATES = [
 ];
 
 const state = {
-  mode: "MENU", // MENU | PLAYING | GAMEOVER
+  mode: "MENU", // MENU | PLAYING | LEVEL_COMPLETE | GAMEOVER
   level: 1,
+  unlockedLevel: Number(localStorage.getItem("techRepairUnlockedLevel")) || 1,
   score: 0,
   repaired: 0,
   timeLeft: 60,
@@ -213,8 +214,10 @@ function showVictory() {
 
 function showLevelComplete() {
   state.mode = "LEVEL_COMPLETE";
+  state.unlockedLevel = Math.max(state.unlockedLevel, state.level + 1);
+  localStorage.setItem("techRepairUnlockedLevel", String(state.unlockedLevel));
   overlayTitle.textContent = `Level ${state.level} Complete!`;
-  overlayDesc.textContent = `All machine connections restored! System is 100% operational. Score: ${state.score}`;
+  overlayDesc.textContent = `Level ${state.level + 1} Unlocked! All machine connections restored. Score: ${state.score}`;
   startBtn.textContent = "Next Level";
   overlay.classList.remove("hidden");
 }
