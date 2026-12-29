@@ -233,9 +233,9 @@ function nextLevel() {
 
 function endGame() {
   state.mode = "GAMEOVER";
-  overlayTitle.textContent = "Shift Complete!";
-  overlayDesc.textContent = `You repaired ${state.repaired} device(s) and scored ${state.score} points.`;
-  startBtn.textContent = "Play Again";
+  overlayTitle.textContent = "TIME'S UP — REPAIR FAILED!";
+  overlayDesc.textContent = `The timer ran out on Level ${state.level} before all connections were restored. Score: ${state.score}`;
+  startBtn.textContent = "Retry";
   overlay.classList.remove("hidden");
 }
 
@@ -252,6 +252,7 @@ function syncHud() {
   } else {
     timeStatEl.style.display = "flex";
     timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
+    timeEl.style.color = state.timeLeft <= 10 ? "#f87171" : "#e6edf3";
   }
 }
 
