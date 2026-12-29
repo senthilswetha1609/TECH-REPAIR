@@ -13,6 +13,7 @@ const startBtn = document.getElementById("startBtn");
 const secondaryBtn = document.getElementById("secondaryBtn");
 const pauseBtn = document.getElementById("pauseBtn");
 const restartBtn = document.getElementById("restartBtn");
+const soundBtn = document.getElementById("soundBtn");
 const toolButtons = Array.from(document.querySelectorAll(".tool-btn"));
 
 const TOOLS = {
@@ -60,9 +61,10 @@ const DEVICE_TEMPLATES = [
 ];
 
 const state = {
-  mode: "MENU", // MENU | PLAYING | LEVEL_COMPLETE | GAMEOVER
+  mode: "MENU", // MENU | PLAYING | LEVEL_COMPLETE | VICTORY | GAMEOVER
   level: 1,
   unlockedLevel: Number(localStorage.getItem("techRepairUnlockedLevel")) || 1,
+  soundEnabled: true,
   score: 0,
   mistakes: 0,
   repaired: 0,
@@ -76,6 +78,46 @@ const state = {
   lastTime: 0,
   shake: 0,
 };
+
+let audioCtx = null;
+
+function playSound(type) {
+  if (!state.soundEnabled) return;
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextClass) return;
+  if (!audioCtx) audioCtx = new AudioContextClass();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+
+  const now = audioCtx.currentTime;
+  const playTone = (freq, endFreq, duration, wave = "sine", delay = 0, gainVal = 0.12) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, now + delay);
+    if (endFreq !== freq) {
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + delay + duration);
+    }
+    gain.gain.setValueAtTime(gainVal, now + delay);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + delay + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now + delay);
+    osc.stop(now + delay + duration);
+  };
+
+  if (type === "connect") {
+    playTone(520, 880, 0.12, "sine");
+  } else if (type === "error") {
+    playTone(190, 110, 0.18, "sawtooth", 0, 0.09);
+  } else if (type === "success") {
+    playTone(523.25, 523.25, 0.12, "triangle", 0, 0.14);
+    playTone(659.25, 659.25, 0.12, "triangle", 0.1, 0.14);
+    playTone(783.99, 1046.5, 0.25, "triangle", 0.2, 0.15);
+  } else if (type === "fail") {
+    playTone(360, 240, 0.18, "sawtooth", 0, 0.1);
+    playTone(240, 130, 0.28, "sawtooth", 0.18, 0.1);
+  }
+}
 
 function setTool(tool) {
   if (!TOOLS[tool]) return;
@@ -211,6 +253,7 @@ function isPathBlocked(x1, y1, x2, y2) {
 
 function showVictory() {
   state.mode = "VICTORY";
+  playSound("success");
   overlayTitle.textContent = "MASTER REPAIR COMPLETE!";
   overlayDesc.textContent = `You restored the Master Core Mk-IX! Final Score: ${state.score} | Mistakes: ${state.mistakes}`;
   startBtn.textContent = "Play Again";
@@ -221,6 +264,7 @@ function showVictory() {
 
 function showLevelComplete() {
   state.mode = "LEVEL_COMPLETE";
+  playSound("success");
   state.unlockedLevel = Math.max(state.unlockedLevel, state.level + 1);
   localStorage.setItem("techRepairUnlockedLevel", String(state.unlockedLevel));
   overlayTitle.textContent = `Level ${state.level} Complete!`;
@@ -261,6 +305,7 @@ function nextLevel() {
 
 function endGame() {
   state.mode = "GAMEOVER";
+  playSound("fail");
   overlayTitle.textContent = "TIME'S UP — REPAIR FAILED!";
   overlayDesc.textContent = `The timer ran out on Level ${state.level} before all connections were restored. Score: ${state.score}`;
   startBtn.textContent = "Retry Level";
@@ -298,6 +343,7 @@ function repairPart(part) {
   if (part.tool === state.selectedTool) {
     part.fixed = true;
     state.score += 100;
+    playSound("connect");
     state.feedbackFlash = { color: "#34d399", life: 0.25, maxLife: 0.25 };
     spawnParticles(part.cx, part.cy, TOOLS[part.tool].color, 18);
     spawnFloatingText(part.cx, part.cy - 18, "+100 CONNECTED", "#34d399");
@@ -314,6 +360,7 @@ function repairPart(part) {
     }
   } else {
     state.mistakes += 1;
+    playSound("error");
     state.score = Math.max(0, state.score - 25);
     state.shake = 0.25;
     state.feedbackFlash = { color: "#f87171", life: 0.3, maxLife: 0.3 };
@@ -867,6 +914,11 @@ canvas.addEventListener("touchend", (e) => {
   const t = e.changedTouches[0];
   if (t) handlePointerUp(t.clientX, t.clientY);
 }, { passive: false });
+
+soundBtn.addEventListener("click", () => {
+  state.soundEnabled = !state.soundEnabled;
+  soundBtn.textContent = state.soundEnabled ? "Sound: ON" : "Sound: OFF";
+});
 
 pauseBtn.addEventListener("click", togglePause);
 restartBtn.addEventListener("click", () => {
