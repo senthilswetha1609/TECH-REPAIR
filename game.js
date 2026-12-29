@@ -322,13 +322,9 @@ function syncHud() {
     : 0;
   remainingEl.textContent = remaining;
 
-  if (state.level === 1) {
-    timeStatEl.style.display = "none";
-  } else {
-    timeStatEl.style.display = "flex";
-    timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
-    timeEl.style.color = state.timeLeft <= 10 ? "#f87171" : "#e6edf3";
-  }
+  timeStatEl.style.display = "flex";
+  timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
+  timeEl.style.color = state.timeLeft <= 10 ? "#f87171" : "#e6edf3";
 }
 
 function getCanvasPoint(clientX, clientY) {
@@ -350,7 +346,7 @@ function repairPart(part) {
 
     if (state.device.parts.every((p) => p.fixed)) {
       state.repaired += 1;
-      const timeBonus = state.level > 1 ? Math.round(state.timeLeft * 5) : 0;
+      const timeBonus = Math.round(state.timeLeft * 5);
       const totalBonus = 150 + timeBonus;
       state.score += totalBonus;
       state.device.operational = true;
@@ -492,14 +488,12 @@ function update(dt) {
       }
     }
 
-    if (state.level > 1) {
-      state.timeLeft -= dt;
-      if (state.timeLeft <= 0) {
-        state.timeLeft = 0;
-        syncHud();
-        endGame();
-        return;
-      }
+    state.timeLeft -= dt;
+    if (state.timeLeft <= 0) {
+      state.timeLeft = 0;
+      syncHud();
+      endGame();
+      return;
     }
     syncHud();
   }
