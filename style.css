@@ -88,6 +88,28 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.hud-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-hud {
+  background: rgba(56, 189, 248, 0.1);
+  color: var(--text);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.btn-hud:hover {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: var(--accent);
+}
+
 .workbench {
   position: relative;
   background: var(--panel);

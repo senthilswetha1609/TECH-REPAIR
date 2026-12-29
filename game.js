@@ -11,6 +11,8 @@ const overlayTitle = document.getElementById("overlayTitle");
 const overlayDesc = document.getElementById("overlayDesc");
 const startBtn = document.getElementById("startBtn");
 const secondaryBtn = document.getElementById("secondaryBtn");
+const pauseBtn = document.getElementById("pauseBtn");
+const restartBtn = document.getElementById("restartBtn");
 const toolButtons = Array.from(document.querySelectorAll(".tool-btn"));
 
 const TOOLS = {
@@ -231,6 +233,7 @@ function showLevelComplete() {
 
 function retryCurrentLevel() {
   state.mode = "PLAYING";
+  pauseBtn.textContent = "Pause";
   state.timeLeft = 60;
   state.mistakes = 0;
   state.particles = [];
@@ -239,6 +242,16 @@ function retryCurrentLevel() {
   spawnDevice();
   overlay.classList.add("hidden");
   syncHud();
+}
+
+function togglePause() {
+  if (state.mode === "PLAYING") {
+    state.mode = "PAUSED";
+    pauseBtn.textContent = "Resume";
+  } else if (state.mode === "PAUSED") {
+    state.mode = "PLAYING";
+    pauseBtn.textContent = "Pause";
+  }
 }
 
 function nextLevel() {
@@ -854,6 +867,13 @@ canvas.addEventListener("touchend", (e) => {
   const t = e.changedTouches[0];
   if (t) handlePointerUp(t.clientX, t.clientY);
 }, { passive: false });
+
+pauseBtn.addEventListener("click", togglePause);
+restartBtn.addEventListener("click", () => {
+  if (state.mode === "PLAYING" || state.mode === "PAUSED") {
+    retryCurrentLevel();
+  }
+});
 
 startBtn.addEventListener("click", () => {
   if (state.mode === "LEVEL_COMPLETE") {
