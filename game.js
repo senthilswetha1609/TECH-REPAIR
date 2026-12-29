@@ -198,6 +198,11 @@ function distToSegment(px, py, x1, y1, x2, y2) {
   return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
 
+function isPathBlocked(x1, y1, x2, y2) {
+  if (!state.device || !state.device.blockers) return false;
+  return state.device.blockers.some((b) => distToSegment(b.x, b.y, x1, y1, x2, y2) <= b.r + 4);
+}
+
 function showVictory() {
   state.mode = "GAMEOVER";
   overlayTitle.textContent = "MASTER REPAIR COMPLETE!";
@@ -322,12 +327,26 @@ function handlePointerUp(clientX, clientY) {
     const droppedOnHub = Math.hypot(pt.x - hubX, pt.y - hubY) <= 24;
     const clickedSelf = Math.hypot(pt.x - part.cx, pt.y - part.cy) <= part.r;
     if (droppedOnHub || clickedSelf) {
-      repairPart(part);
+      if (isPathBlocked(hubX, hubY, part.cx, part.cy)) {
+        spawnParticles(part.cx, part.cy, "#f87171", 12);
+        spawnFloatingText(part.cx, part.cy - 14, "PATH BLOCKED!", "#f87171");
+        state.shake = 0.2;
+        state.feedbackFlash = { color: "#f87171", life: 0.25, maxLife: 0.25 };
+      } else {
+        repairPart(part);
+      }
     }
   } else {
     for (const part of state.device.parts) {
       if (!part.fixed && Math.hypot(pt.x - part.cx, pt.y - part.cy) <= part.r + 6) {
-        repairPart(part);
+        if (isPathBlocked(hubX, hubY, part.cx, part.cy)) {
+          spawnParticles(part.cx, part.cy, "#f87171", 12);
+          spawnFloatingText(part.cx, part.cy - 14, "PATH BLOCKED!", "#f87171");
+          state.shake = 0.2;
+          state.feedbackFlash = { color: "#f87171", life: 0.25, maxLife: 0.25 };
+        } else {
+          repairPart(part);
+        }
         break;
       }
     }
