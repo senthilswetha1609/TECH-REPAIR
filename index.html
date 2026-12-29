@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tech Repair — 2D Workbench</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="hud">
+      <div class="hud-brand">
+        <span class="dot"></span>
+        <h1>TECH REPAIR</h1>
+      </div>
+      <div class="hud-stats">
+        <div class="stat">
+          <span class="label">SCORE</span>
+          <span id="scoreValue" class="value">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">REPAIRED</span>
+          <span id="repairedValue" class="value">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">TIME</span>
+          <span id="timeValue" class="value">60s</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="workbench">
+      <canvas id="gameCanvas" width="840" height="520"></canvas>
+
+      <div id="overlay" class="overlay">
+        <div class="overlay-card">
+          <h2 id="overlayTitle">Tech Repair Workbench</h2>
+          <p id="overlayDesc">
+            Select the matching tool and click the faulty components on each device before the shift ends.
+          </p>
+          <button id="startBtn" class="btn-primary">Start Shift</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="toolbar" aria-label="Repair Tools">
+      <button class="tool-btn active" data-tool="screwdriver">
+        <span class="key">1</span>
+        <span class="icon">🪛</span>
+        <span class="name">Screwdriver</span>
+      </button>
+      <button class="tool-btn" data-tool="solder">
+        <span class="key">2</span>
+        <span class="icon">⚡</span>
+        <span class="name">Soldering Iron</span>
+      </button>
+      <button class="tool-btn" data-tool="paste">
+        <span class="key">3</span>
+        <span class="icon">🧪</span>
+        <span class="name">Thermal Paste</span>
+      </button>
+      <button class="tool-btn" data-tool="screen">
+        <span class="key">4</span>
+        <span class="icon">📱</span>
+        <span class="name">Screen Kit</span>
+      </button>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
