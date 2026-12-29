@@ -61,6 +61,7 @@ const state = {
   timeLeft: 60,
   selectedTool: "screwdriver",
   device: null,
+  drag: null, // { startX, startY, currX, currY, sourcePart }
   particles: [],
   floatingTexts: [],
   lastTime: 0,
@@ -150,41 +151,89 @@ function syncHud() {
   timeEl.textContent = `${Math.ceil(state.timeLeft)}s`;
 }
 
-function handleCanvasClick(e) {
-  if (state.mode !== "PLAYING" || !state.device) return;
-
+function getCanvasPoint(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
-  const scaleX = canvas.width / rect.width;
-  const scaleY = canvas.height / rect.height;
-  const mx = (e.clientX - rect.left) * scaleX;
-  const my = (e.clientY - rect.top) * scaleY;
+  return {
+    x: (clientX - rect.left) * (canvas.width / rect.width),
+    y: (clientY - rect.top) * (canvas.height / rect.height),
+  };
+}
+
+function repairPart(part) {
+  if (part.tool === state.selectedTool) {
+    part.fixed = true;
+    state.score += 100;
+    spawnParticles(part.cx, part.cy, TOOLS[part.tool].color, 18);
+    spawnFloatingText(part.cx, part.cy - 18, "+100 CONNECTED", "#34d399");
+
+    if (state.device.parts.every((p) => p.fixed)) {
+      state.repaired += 1;
+      state.score += 150;
+      spawnFloatingText(canvas.width / 2, state.device.y - 16, "DEVICE REPAIRED +150!", "#38bdf8");
+      spawnDevice();
+    }
+  } else {
+    state.score = Math.max(0, state.score - 25);
+    state.shake = 0.2;
+    spawnParticles(part.cx, part.cy, "#f87171", 10);
+    spawnFloatingText(part.cx, part.cy - 18, `NEED ${TOOLS[part.tool].label.toUpperCase()}`, "#f87171");
+  }
+  syncHud();
+}
+
+function handlePointerDown(clientX, clientY) {
+  if (state.mode !== "PLAYING" || !state.device) return;
+  const pt = getCanvasPoint(clientX, clientY);
+  const hubX = state.device.x + state.device.width / 2;
+  const hubY = state.device.y + state.device.height / 2;
+
+  if (Math.hypot(pt.x - hubX, pt.y - hubY) <= 20) {
+    state.drag = { startX: hubX, startY: hubY, currX: pt.x, currY: pt.y, sourcePart: null };
+    return;
+  }
 
   for (const part of state.device.parts) {
-    if (part.fixed) continue;
-    const dist = Math.hypot(mx - part.cx, my - part.cy);
-    if (dist <= part.r) {
-      if (part.tool === state.selectedTool) {
-        part.fixed = true;
-        state.score += 100;
-        spawnParticles(part.cx, part.cy, TOOLS[part.tool].color, 18);
-        spawnFloatingText(part.cx, part.cy - 18, "+100 FIXED", "#34d399");
-
-        if (state.device.parts.every((p) => p.fixed)) {
-          state.repaired += 1;
-          state.score += 150;
-          spawnFloatingText(canvas.width / 2, state.device.y - 16, "DEVICE REPAIRED +150!", "#38bdf8");
-          spawnDevice();
-        }
-      } else {
-        state.score = Math.max(0, state.score - 25);
-        state.shake = 0.2;
-        spawnParticles(part.cx, part.cy, "#f87171", 10);
-        spawnFloatingText(part.cx, part.cy - 18, `NEED ${TOOLS[part.tool].label.toUpperCase()}`, "#f87171");
-      }
-      syncHud();
-      break;
+    if (!part.fixed && Math.hypot(pt.x - part.cx, pt.y - part.cy) <= part.r) {
+      state.drag = { startX: part.cx, startY: part.cy, currX: pt.x, currY: pt.y, sourcePart: part };
+      return;
     }
   }
+}
+
+function handlePointerMove(clientX, clientY) {
+  if (!state.drag) return;
+  const pt = getCanvasPoint(clientX, clientY);
+  state.drag.currX = pt.x;
+  state.drag.currY = pt.y;
+}
+
+function handlePointerUp(clientX, clientY) {
+  if (!state.drag || state.mode !== "PLAYING" || !state.device) {
+    state.drag = null;
+    return;
+  }
+
+  const pt = getCanvasPoint(clientX, clientY);
+  const hubX = state.device.x + state.device.width / 2;
+  const hubY = state.device.y + state.device.height / 2;
+
+  if (state.drag.sourcePart) {
+    const part = state.drag.sourcePart;
+    const droppedOnHub = Math.hypot(pt.x - hubX, pt.y - hubY) <= 24;
+    const clickedSelf = Math.hypot(pt.x - part.cx, pt.y - part.cy) <= part.r;
+    if (droppedOnHub || clickedSelf) {
+      repairPart(part);
+    }
+  } else {
+    for (const part of state.device.parts) {
+      if (!part.fixed && Math.hypot(pt.x - part.cx, pt.y - part.cy) <= part.r + 6) {
+        repairPart(part);
+        break;
+      }
+    }
+  }
+
+  state.drag = null;
 }
 
 function update(dt) {
@@ -430,6 +479,19 @@ function render() {
   drawGrid();
   drawDevice();
 
+  if (state.drag) {
+    ctx.save();
+    ctx.strokeStyle = TOOLS[state.selectedTool].color;
+    ctx.lineWidth = 3.5;
+    ctx.shadowColor = TOOLS[state.selectedTool].color;
+    ctx.shadowBlur = 10;
+    ctx.beginPath();
+    ctx.moveTo(state.drag.startX, state.drag.startY);
+    ctx.lineTo(state.drag.currX, state.drag.currY);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   for (const p of state.particles) {
     ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
     ctx.fillStyle = p.color;
@@ -471,7 +533,28 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "4") setTool("screen");
 });
 
-canvas.addEventListener("click", handleCanvasClick);
+canvas.addEventListener("mousedown", (e) => handlePointerDown(e.clientX, e.clientY));
+window.addEventListener("mousemove", (e) => handlePointerMove(e.clientX, e.clientY));
+window.addEventListener("mouseup", (e) => handlePointerUp(e.clientX, e.clientY));
+
+canvas.addEventListener("touchstart", (e) => {
+  e.preventDefault();
+  const t = e.touches[0];
+  if (t) handlePointerDown(t.clientX, t.clientY);
+}, { passive: false });
+
+canvas.addEventListener("touchmove", (e) => {
+  e.preventDefault();
+  const t = e.touches[0];
+  if (t) handlePointerMove(t.clientX, t.clientY);
+}, { passive: false });
+
+canvas.addEventListener("touchend", (e) => {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  if (t) handlePointerUp(t.clientX, t.clientY);
+}, { passive: false });
+
 startBtn.addEventListener("click", startGame);
 
 requestAnimationFrame(loop);
