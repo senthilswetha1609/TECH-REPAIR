@@ -62,6 +62,7 @@ const state = {
   selectedTool: "screwdriver",
   device: null,
   drag: null, // { startX, startY, currX, currY, sourcePart }
+  feedbackFlash: null, // { color, life, maxLife }
   particles: [],
   floatingTexts: [],
   lastTime: 0,
@@ -163,6 +164,7 @@ function repairPart(part) {
   if (part.tool === state.selectedTool) {
     part.fixed = true;
     state.score += 100;
+    state.feedbackFlash = { color: "#34d399", life: 0.25, maxLife: 0.25 };
     spawnParticles(part.cx, part.cy, TOOLS[part.tool].color, 18);
     spawnFloatingText(part.cx, part.cy - 18, "+100 CONNECTED", "#34d399");
 
@@ -174,9 +176,10 @@ function repairPart(part) {
     }
   } else {
     state.score = Math.max(0, state.score - 25);
-    state.shake = 0.2;
+    state.shake = 0.25;
+    state.feedbackFlash = { color: "#f87171", life: 0.3, maxLife: 0.3 };
     spawnParticles(part.cx, part.cy, "#f87171", 10);
-    spawnFloatingText(part.cx, part.cy - 18, `NEED ${TOOLS[part.tool].label.toUpperCase()}`, "#f87171");
+    spawnFloatingText(part.cx, part.cy - 18, `WRONG TOOL! NEED ${TOOLS[part.tool].label.toUpperCase()}`, "#f87171");
   }
   syncHud();
 }
@@ -250,6 +253,13 @@ function update(dt) {
 
   if (state.shake > 0) {
     state.shake = Math.max(0, state.shake - dt);
+  }
+
+  if (state.feedbackFlash) {
+    state.feedbackFlash.life -= dt;
+    if (state.feedbackFlash.life <= 0) {
+      state.feedbackFlash = null;
+    }
   }
 
   state.particles = state.particles.filter((p) => {
@@ -373,7 +383,16 @@ function drawDevice() {
     ctx.lineTo(midX, part.cy);
     ctx.lineTo(part.cx, part.cy);
     ctx.stroke();
+    if (state.feedbackFlash) {
+    ctx.save();
+    ctx.globalAlpha = 0.28 * (state.feedbackFlash.life / state.feedbackFlash.maxLife);
+    ctx.strokeStyle = state.feedbackFlash.color;
+    ctx.lineWidth = 12;
+    ctx.strokeRect(0, 0, canvas.width, canvas.height);
     ctx.restore();
+  }
+
+  ctx.restore();
 
     // Connection point (PCB solder pad) at the elbow
     ctx.fillStyle = part.fixed ? "#34d399" : "#fbbf24";
@@ -489,7 +508,16 @@ function render() {
     ctx.moveTo(state.drag.startX, state.drag.startY);
     ctx.lineTo(state.drag.currX, state.drag.currY);
     ctx.stroke();
+    if (state.feedbackFlash) {
+    ctx.save();
+    ctx.globalAlpha = 0.28 * (state.feedbackFlash.life / state.feedbackFlash.maxLife);
+    ctx.strokeStyle = state.feedbackFlash.color;
+    ctx.lineWidth = 12;
+    ctx.strokeRect(0, 0, canvas.width, canvas.height);
     ctx.restore();
+  }
+
+  ctx.restore();
   }
 
   for (const p of state.particles) {
@@ -509,6 +537,15 @@ function render() {
     ctx.fillText(t.text, t.x, t.y);
   }
   ctx.globalAlpha = 1;
+
+  if (state.feedbackFlash) {
+    ctx.save();
+    ctx.globalAlpha = 0.28 * (state.feedbackFlash.life / state.feedbackFlash.maxLife);
+    ctx.strokeStyle = state.feedbackFlash.color;
+    ctx.lineWidth = 12;
+    ctx.strokeRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  }
 
   ctx.restore();
 }
