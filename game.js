@@ -802,23 +802,29 @@ function render() {
   drawGrid();
   drawDevice();
 
-  if (state.mode === "PLAYING" && state.level === 1) {
-    ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.4)";
-    ctx.lineWidth = 1;
+  if (state.mode === "PLAYING" && state.device) {
+    const totalSteps = state.device.parts.length;
+    const fixedCount = state.device.parts.filter((p) => p.fixed).length;
+    const nextPart = state.device.parts.find((p) => !p.fixed);
+
+    const stepText = nextPart
+      ? `STEP ${fixedCount + 1}/${totalSteps}: Select ${TOOLS[nextPart.tool].label} (${
+          Object.keys(TOOLS).indexOf(nextPart.tool) + 1
+        }) → Connect "${nextPart.label}"`
+      : "ALL STEPS COMPLETE — SYSTEM OPERATIONAL!";
+
+    ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+    ctx.strokeStyle = nextPart ? "rgba(56, 189, 248, 0.45)" : "rgba(52, 211, 153, 0.75)";
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.roundRect(110, 18, canvas.width - 220, 32, 8);
+    ctx.roundRect(120, 14, canvas.width - 240, 34, 8);
     ctx.fill();
     ctx.stroke();
 
-    ctx.fillStyle = "#e6edf3";
+    ctx.fillStyle = nextPart ? "#e6edf3" : "#34d399";
     ctx.font = "600 13px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText(
-      "LEVEL 1: Select a tool (1–4) and drag from the center hub to each disconnected node (No time limit)",
-      canvas.width / 2,
-      39
-    );
+    ctx.fillText(stepText, canvas.width / 2, 36);
   }
 
   if (state.drag) {
