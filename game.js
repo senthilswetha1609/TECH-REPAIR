@@ -300,6 +300,53 @@ function drawDevice() {
   ctx.roundRect(d.x + 12, d.y + 12, d.width - 24, d.height - 24, 12);
   ctx.stroke();
 
+  // Central circuit hub node
+  const hubX = d.x + d.width / 2;
+  const hubY = d.y + d.height / 2;
+
+  // Circuit traces & visual connection points from hub to each component
+  for (const part of d.parts) {
+    const midX = (hubX + part.cx) / 2;
+
+    ctx.save();
+    ctx.lineWidth = 2.5;
+    if (part.fixed) {
+      ctx.strokeStyle = "rgba(52, 211, 153, 0.75)";
+      ctx.setLineDash([]);
+    } else {
+      ctx.strokeStyle = "rgba(248, 113, 113, 0.55)";
+      ctx.setLineDash([6, 6]);
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(hubX, hubY);
+    ctx.lineTo(midX, hubY);
+    ctx.lineTo(midX, part.cy);
+    ctx.lineTo(part.cx, part.cy);
+    ctx.stroke();
+    ctx.restore();
+
+    // Connection point (PCB solder pad) at the elbow
+    ctx.fillStyle = part.fixed ? "#34d399" : "#fbbf24";
+    ctx.beginPath();
+    ctx.arc(midX, part.cy, 4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Draw central circuit node
+  ctx.fillStyle = "#0f172a";
+  ctx.strokeStyle = hasDamage ? "#38bdf8" : "#34d399";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(hubX, hubY, 12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = hasDamage ? "#38bdf8" : "#34d399";
+  ctx.beginPath();
+  ctx.arc(hubX, hubY, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
   // Corner bolts
   ctx.fillStyle = "#64748b";
   const boltOffset = 18;
