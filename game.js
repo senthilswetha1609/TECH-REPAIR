@@ -81,20 +81,47 @@ function setTool(tool) {
 }
 
 function spawnDevice() {
-  const tpl =
-    state.level === 1
-      ? {
-          name: "Training Unit Mk-I",
-          width: 340,
-          height: 270,
-          bodyColor: "#1f2937",
-          parts: [
-            { label: "Frame Screw", tool: "screwdriver", rx: 0.25, ry: 0.35, r: 24 },
-            { label: "Power Pin", tool: "solder", rx: 0.75, ry: 0.35, r: 24 },
-            { label: "Thermal Pad", tool: "paste", rx: 0.5, ry: 0.75, r: 24 },
-          ],
-        }
-      : DEVICE_TEMPLATES[Math.floor(Math.random() * DEVICE_TEMPLATES.length)];
+  let tpl;
+  if (state.level === 1) {
+    tpl = {
+      name: "Training Unit Mk-I",
+      width: 340,
+      height: 270,
+      bodyColor: "#1f2937",
+      parts: [
+        { label: "Frame Screw", tool: "screwdriver", rx: 0.25, ry: 0.35, r: 24 },
+        { label: "Power Pin", tool: "solder", rx: 0.75, ry: 0.35, r: 24 },
+        { label: "Thermal Pad", tool: "paste", rx: 0.5, ry: 0.75, r: 24 },
+      ],
+      blockers: [],
+    };
+  } else if (state.level === 2) {
+    tpl = {
+      name: "Master Core Mk-IX",
+      width: 500,
+      height: 340,
+      bodyColor: "#1b2333",
+      parts: [
+        { label: "Core Screw", tool: "screwdriver", rx: 0.2, ry: 0.28, r: 22 },
+        { label: "HV Capacitor", tool: "solder", rx: 0.8, ry: 0.28, r: 22 },
+        { label: "Holo Display", tool: "screen", rx: 0.5, ry: 0.22, r: 24 },
+        { label: "Quantum CPU", tool: "paste", rx: 0.2, ry: 0.74, r: 22 },
+        { label: "Bus Relay", tool: "solder", rx: 0.8, ry: 0.74, r: 22 },
+        { label: "Chassis Lock", tool: "screwdriver", rx: 0.5, ry: 0.8, r: 22 },
+      ],
+      blockers: [
+        { rx: 0.35, ry: 0.5, vx: 110, vy: 75, r: 16 },
+        { rx: 0.65, ry: 0.5, vx: -95, vy: -85, r: 16 },
+        { rx: 0.5, ry: 0.38, vx: 130, vy: -60, r: 14 },
+      ],
+    };
+  } else {
+    tpl = {
+      ...DEVICE_TEMPLATES[Math.floor(Math.random() * DEVICE_TEMPLATES.length)],
+      blockers: [],
+    };
+  }
+
   const x = (canvas.width - tpl.width) / 2;
   const y = (canvas.height - tpl.height) / 2 + 12;
 
@@ -110,6 +137,13 @@ function spawnDevice() {
       cx: x + p.rx * tpl.width,
       cy: y + p.ry * tpl.height,
       fixed: false,
+    })),
+    blockers: (tpl.blockers || []).map((b) => ({
+      x: x + b.rx * tpl.width,
+      y: y + b.ry * tpl.height,
+      vx: b.vx,
+      vy: b.vy,
+      r: b.r,
     })),
   };
 }
@@ -153,6 +187,23 @@ function startGame() {
   spawnDevice();
   overlay.classList.add("hidden");
   syncHud();
+}
+
+function distToSegment(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return Math.hypot(px - x1, py - y1);
+  const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+}
+
+function showVictory() {
+  state.mode = "GAMEOVER";
+  overlayTitle.textContent = "MASTER REPAIR COMPLETE!";
+  overlayDesc.textContent = `You restored the Master Core Mk-IX and completed all levels! Final Score: ${state.score}`;
+  startBtn.textContent = "Play Again";
+  overlay.classList.remove("hidden");
 }
 
 function showLevelComplete() {
@@ -294,7 +345,41 @@ function update(dt) {
           showLevelComplete();
           return;
         }
+        if (state.level === 2) {
+          showVictory();
+          return;
+        }
         spawnDevice();
+      }
+    }
+
+    // Update moving blockers inside the machine
+    if (state.device && state.device.blockers && !state.device.operational) {
+      const d = state.device;
+      const pad = 22;
+      for (const b of d.blockers) {
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        if (b.x - b.r < d.x + pad || b.x + b.r > d.x + d.width - pad) {
+          b.vx *= -1;
+          b.x = Math.max(d.x + pad + b.r, Math.min(d.x + d.width - pad - b.r, b.x));
+        }
+        if (b.y - b.r < d.y + pad || b.y + b.r > d.y + d.height - pad) {
+          b.vy *= -1;
+          b.y = Math.max(d.y + pad + b.r, Math.min(d.y + d.height - pad - b.r, b.y));
+        }
+
+        // Check if active drag wire hits this blocker
+        if (state.drag) {
+          const hit = distToSegment(b.x, b.y, state.drag.startX, state.drag.startY, state.drag.currX, state.drag.currY) <= b.r;
+          if (hit) {
+            spawnParticles(state.drag.currX, state.drag.currY, "#f87171", 12);
+            spawnFloatingText(state.drag.currX, state.drag.currY - 14, "BLOCKED!", "#f87171");
+            state.shake = 0.2;
+            state.feedbackFlash = { color: "#f87171", life: 0.25, maxLife: 0.25 };
+            state.drag = null;
+          }
+        }
       }
     }
 
@@ -571,6 +656,28 @@ function drawDevice() {
     ctx.font = "600 12px system-ui, sans-serif";
     ctx.textAlign = "center";
     ctx.fillText(part.fixed ? "OK" : part.label, part.cx, part.cy + part.r + 18);
+  }
+
+  // Moving blockers (Level 2 obstacles)
+  if (d.blockers && !d.operational) {
+    for (const b of d.blockers) {
+      ctx.save();
+      ctx.fillStyle = "rgba(248, 113, 113, 0.28)";
+      ctx.strokeStyle = "#f87171";
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = "#f87171";
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 }
 
