@@ -153,6 +153,23 @@ function startGame() {
   syncHud();
 }
 
+function showLevelComplete() {
+  state.mode = "LEVEL_COMPLETE";
+  overlayTitle.textContent = `Level ${state.level} Complete!`;
+  overlayDesc.textContent = `All machine connections restored! System is 100% operational. Score: ${state.score}`;
+  startBtn.textContent = "Next Level";
+  overlay.classList.remove("hidden");
+}
+
+function nextLevel() {
+  state.level += 1;
+  state.mode = "PLAYING";
+  state.timeLeft = 60;
+  spawnDevice();
+  overlay.classList.add("hidden");
+  syncHud();
+}
+
 function endGame() {
   state.mode = "GAMEOVER";
   overlayTitle.textContent = "Shift Complete!";
@@ -262,9 +279,8 @@ function update(dt) {
       state.device.operationalTimer -= dt;
       if (state.device.operationalTimer <= 0) {
         if (state.level === 1) {
-          state.level = 2;
-          state.timeLeft = 60;
-          spawnFloatingText(canvas.width / 2, 70, "LEVEL 2: TIMED SHIFT!", "#38bdf8");
+          showLevelComplete();
+          return;
         }
         spawnDevice();
       }
@@ -671,6 +687,12 @@ canvas.addEventListener("touchend", (e) => {
   if (t) handlePointerUp(t.clientX, t.clientY);
 }, { passive: false });
 
-startBtn.addEventListener("click", startGame);
+startBtn.addEventListener("click", () => {
+  if (state.mode === "LEVEL_COMPLETE") {
+    nextLevel();
+  } else {
+    startGame();
+  }
+});
 
 requestAnimationFrame(loop);
